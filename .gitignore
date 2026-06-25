@@ -38,3 +38,4 @@ ipch/*
 .opendb
 *.opendb
 *.TMP
+data/
