@@ -1,5 +1,4 @@
-#include "allegro.h"
-#include "winalleg.h"
+#include "sdl_allegro.h"
 #include <time.h>
 #include <stdio.h>
 #include <string.h>
@@ -7,7 +6,6 @@
 #include "data.h"
 
 #define for if(false) {} else for
-#define WIN32_LEAN_AND_MEAN
 
 #define MAX_HP          200
 
@@ -169,7 +167,7 @@ PLAYER  player;
 ITEM    item[MAX_ITEM];
 MONSTER monster[MAX_MONSTER];
 
-char log1[80],log2[80];
+char log1[80],log_msg2[80];
 int stair=0;
 volatile int count=0;
 bool gameover=false;
@@ -521,7 +519,7 @@ void save_game()
             pack_fclose(pfile);
 
             strcpy_s(log1,"Game Saved Successful!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         }
     }
 }
@@ -586,13 +584,13 @@ void load_game()
 
             pack_fclose(pfile);
             strcpy_s(log1,"Game Loaded Successful!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         }
     }
     else
     {
         strcpy_s(log1,"There Is No Saved Game To Load!");
-        strcpy_s(log2,"");
+        strcpy_s(log_msg2,"");
     }
 }
 
@@ -816,7 +814,7 @@ int initAll()
 void resetGame()
 {
     strcpy_s(log1,"");
-    strcpy_s(log2,"");
+    strcpy_s(log_msg2,"");
 
     loadRooms();
 
@@ -1155,7 +1153,7 @@ void useItem(int t)
     if (item[t].type==WINE_FLASK)
     {
         strcpy_s(log1,"After You Drink The Water From");
-        strcpy_s(log2,"The Flask, You Feel Much Better!");
+        strcpy_s(log_msg2,"The Flask, You Feel Much Better!");
         player.hp=MAX_HP;
         p=true;
     }
@@ -1165,13 +1163,13 @@ void useItem(int t)
         if (player.rm==1)
         {
             strcpy_s(log1,"As You Wave The Scepter, The Gate");
-            strcpy_s(log2,"And Vanishes In A Puff Of Smoke!");
+            strcpy_s(log_msg2,"And Vanishes In A Puff Of Smoke!");
             strcpy_s(room[0].data[17],"cccccccccc    cccccccccc*");                    
         }
         else
         {
             strcpy_s(log1,"As You Wave The Scepter,");
-            strcpy_s(log2,"Nothing Happens!");
+            strcpy_s(log_msg2,"Nothing Happens!");
         }
     }
     if (item[t].type==HOLY_CROSS)
@@ -1181,7 +1179,7 @@ void useItem(int t)
             p=true;
             monster[8].room=-1;
             strcpy_s(log1,"The Vampire Sees The Holy Cross");
-            strcpy_s(log2,"And Disappears In A Puff Of Smoke!");
+            strcpy_s(log_msg2,"And Disappears In A Puff Of Smoke!");
         }
 
     } 
@@ -1189,7 +1187,7 @@ void useItem(int t)
     {
         p=true;
         strcpy_s(log1,"The Harp Makes	Beautiful Music!");
-        strcpy_s(log2,"");
+        strcpy_s(log_msg2,"");
         if (player.rm==54 || player.rm==52)
         {
             monster[9].room=-1;
@@ -1197,7 +1195,7 @@ void useItem(int t)
             monster[10].room=-1;
             monster[10].state=DEAD;
 
-            strcpy_s(log2,"The Fairy Likes The Music And Leaves!");
+            strcpy_s(log_msg2,"The Fairy Likes The Music And Leaves!");
         }
     }
     if (item[t].type==MAGIC_WAND)
@@ -1206,7 +1204,7 @@ void useItem(int t)
         if (player.rm==77)
         {
             strcpy_s(log1,"As You Wave The Magic Wand,");
-            strcpy_s(log2,"A Door Opens In A Puff Of Smoke!");
+            strcpy_s(log_msg2,"A Door Opens In A Puff Of Smoke!");
             strcpy_s(room[76].data[17], "***cccccccc  cccccccccc**");            
         } 
         else
@@ -1214,7 +1212,7 @@ void useItem(int t)
             if (player.rm==67)
             {
                 strcpy_s(log1,"As You Wave The Magic Wand,");
-                strcpy_s(log2,"A Door Opens In A Puff Of Smoke!");
+                strcpy_s(log_msg2,"A Door Opens In A Puff Of Smoke!");
                 strcpy_s(room[66].data[7],"cccccc            dcccccc");
                 strcpy_s(room[66].data[8],"                         ");
                 strcpy_s(room[66].data[9],"                         ");
@@ -1223,7 +1221,7 @@ void useItem(int t)
             else
             {
                 strcpy_s(log1,"As You Wave The Magic Wand,");
-                strcpy_s(log2,"Nothing Happens!");
+                strcpy_s(log_msg2,"Nothing Happens!");
             }
         }
     }
@@ -1231,7 +1229,7 @@ void useItem(int t)
     if (!p)
     {
         strcpy_s(log1,"Don't You Feel Silly Waving");
-        strcpy_s(log2,"That Thing Around!");
+        strcpy_s(log_msg2,"That Thing Around!");
     }
 }
 
@@ -1254,27 +1252,27 @@ void wearItem(int t)
     {
         player.wear|=NECKLACE;
         strcpy_s(log1,"For Some Reason, You Feel");
-        strcpy_s(log2,"Safe Wearing The Necklace!");
+        strcpy_s(log_msg2,"Safe Wearing The Necklace!");
         p=true;
     }
     if (item[t].type==EYE_GLASSES)
     {
         player.wear|=EYE_GLASSES;
         strcpy_s(log1,"You Put On the Eye Glasses");
-        strcpy_s(log2,"And You Can See Better!");
+        strcpy_s(log_msg2,"And You Can See Better!");
         p=true;
     }
     if (item[t].type==HELMET)
     {
         player.wear|=HELMET;
         strcpy_s(log1,"You Are Now Wearing");
-        strcpy_s(log2,"The Helmet!");
+        strcpy_s(log_msg2,"The Helmet!");
         p=true;
     }
     if (!p)
     {
         strcpy_s(log1,"You Would Look Silly Wearing It!");
-        strcpy_s(log2,"");
+        strcpy_s(log_msg2,"");
     }
 }
 
@@ -1294,7 +1292,7 @@ void wear_item()
         else
         {
             strcpy_s(log1,"You Are Allready Wearing It!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         }
     }
 }
@@ -1309,120 +1307,120 @@ void lookItem(int t)
     case LAMP:
         {
             strcpy_s(log1,"The Lamp Is Magically Lit");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         } break; 
     case HARP:
         {
             strcpy_s(log1,"A Solid Gold Harp!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         } break; 
     case NECKLACE:
         {
             strcpy_s(log1,"There Is An Inscription On The Back!");
-            strcpy_s(log2,"\"Protection From Traps!\"");
+            strcpy_s(log_msg2,"\"Protection From Traps!\"");
         } break; 
     case BOOK:
         {
             if ((player.wear & EYE_GLASSES)==0)
             {
                 strcpy_s(log1,"The Words Are Too Blurry");
-                strcpy_s(log2,"To Read");
+                strcpy_s(log_msg2,"To Read");
             }
             else
             {
                 strcpy_s(log1,"Book Title: \"The Gate\"");
-                strcpy_s(log2,"   --Wave Scepter--   ");
+                strcpy_s(log_msg2,"   --Wave Scepter--   ");
             }
         } break; 
     case MAGIC_WAND:
         {
             strcpy_s(log1,"A Magical Silver Wand!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         } break; 
     case SWORD:
         {
             strcpy_s(log1,"A Solid Steel Sword!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         } break; 
     case KEY:
         {
             strcpy_s(log1,"A Rusty Looking Key!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         } break; 
     case EYE_GLASSES:
         {
             strcpy_s(log1,"A Pair of Bifocals!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         } break; 
     case CRYSTAL_BALL:
         {
             strcpy_s(log1,"You See A Man In A Winding");
-            strcpy_s(log2,"Passage, Waving A Wand!");
+            strcpy_s(log_msg2,"Passage, Waving A Wand!");
         } break; 
     case HELMET:
         {
             strcpy_s(log1,"A Solid Looking Helmet!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         } break;
     case WINE_FLASK:
         {
             strcpy_s(log1,"A Magical Wine Flask!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         } break; 
     case HOLY_CROSS:
         {
             strcpy_s(log1,"A Gold Cross With Four");
-            strcpy_s(log2,"Gems Set In The Points");
+            strcpy_s(log_msg2,"Gems Set In The Points");
         } break; 
     case DIAMOND:
         {
             strcpy_s(log1,"A Flawless Perfect Cut Diamond!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         } break; 
     case SILVER_BARS:
         {
             strcpy_s(log1,"Two Solid Silver Bars!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         } break; 
     case RUBYS:
         {
             strcpy_s(log1,"A Large Beautiful Ruby!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         } break; 
     case JADE_FIGURINE:
         {
             strcpy_s(log1,"A Solid Jade Figurine");
-            strcpy_s(log2,"With Sapphires For Eyes!");
+            strcpy_s(log_msg2,"With Sapphires For Eyes!");
         } break; 
     case SCEPTER:
         {
             strcpy_s(log1,"A Firey Ruby Sits Atop");
-            strcpy_s(log2,"This Powerful Scepter");
+            strcpy_s(log_msg2,"This Powerful Scepter");
         } break; 
     case HOURGLASS:
         {
             strcpy_s(log1,"A Gold HourGlass With");
-            strcpy_s(log2,"Diamond Sand!");
+            strcpy_s(log_msg2,"Diamond Sand!");
         } break; 
     case LARGE_GEM:
         {
             strcpy_s(log1,"A Very Large Priceless Gem!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         } break; 
     case GOLDBAR:
         {
             strcpy_s(log1,"It Is A Solid Gold Bar!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         } break; 
     case FANCY_GOBLET:
         {
             strcpy_s(log1,"It Is Made Out of Gold!");
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         } break; 
     case CROWN:
         {
             strcpy_s(log1,"It Is Made Out Of Gold");
-            strcpy_s(log2,"With Rubys Attached!");
+            strcpy_s(log_msg2,"With Rubys Attached!");
         } break; 
     }
 }
@@ -1694,7 +1692,7 @@ void drawLog(BITMAP *bmp)
 {
 	UNREFERENCED_PARAMETER(bmp);
     textout(buffer,myfont,log1,8,708,makecol(255,255,255));
-    textout(buffer,myfont,log2,8,728,makecol(255,255,255)); 
+    textout(buffer,myfont,log_msg2,8,728,makecol(255,255,255)); 
 }
 
 /*
@@ -1796,13 +1794,13 @@ bool hit_wall(int q,int x, int y)
                             else
                             {
                                 strcpy_s(log1,"The Door Is Locked!");
-                                strcpy_s(log2,"");
+                                strcpy_s(log_msg2,"");
                             }                            
                         }
                         if (player.rm==1)
                         {
                             strcpy_s(log1,"The Gate Is Magically Sealed!");
-                            strcpy_s(log2,"");
+                            strcpy_s(log_msg2,"");
                         }
                     }
                     
@@ -1824,12 +1822,12 @@ bool hit_wall(int q,int x, int y)
                             room[player.rm-1].data[y1][x1]=' ';
                             player.itemcount++;
                             sprintf_s(log1,"You Found a %s!",item[p-'A'].name);
-                            strcpy_s(log2,"");
+                            strcpy_s(log_msg2,"");
                             return false;
                         }
                         else
                         {
-                            strcpy_s(log2,"But You Can't Carry Any More!");
+                            strcpy_s(log_msg2,"But You Can't Carry Any More!");
                             return true;
                         }
                     }
@@ -1858,7 +1856,7 @@ bool hit_monster(int x, int y)
                 if (monster[k].type==VAMPIRE || monster[k].type==FAIRY1 || monster[k].type==FAIRY2)
                 {
                     sprintf_s(log1,"The Is A %s Blocking Your Path,",monster[k].name);
-                    strcpy_s(log2,"But It Can't Be Hurt!");
+                    strcpy_s(log_msg2,"But It Can't Be Hurt!");
                 }
                 return true;
             }
@@ -1957,11 +1955,11 @@ void moveMonsters()
         {
             player.hp-=monster[h].hit;
             if (player.hp<1) gameover=true;
-            sprintf_s(log2,"The %s %s Hit You!",monster[h].adj,monster[h].name);
+            sprintf_s(log_msg2,"The %s %s Hit You!",monster[h].adj,monster[h].name);
         }
         else
         {
-            sprintf_s(log2,"The %s %s Missed You!",monster[h].adj,monster[h].name);
+            sprintf_s(log_msg2,"The %s %s Missed You!",monster[h].adj,monster[h].name);
         }
     }
 }
@@ -2070,12 +2068,12 @@ void move(int d)
                 monster[h].state=DEAD;
                 strcpy_s(monster[h].adj,"Dead");
             }
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         }
         else
         {
             sprintf_s(log1,"You Missed The %s %s!",monster[h].adj,monster[h].name);
-            strcpy_s(log2,"");
+            strcpy_s(log_msg2,"");
         }
     }
 }
@@ -2118,7 +2116,7 @@ void check_special()
         strcpy_s(log1,"Oh No! A Booby Trap!");
         drawAll();
         do_flood();
-        strcpy_s(log2,"You Drowned!");
+        strcpy_s(log_msg2,"You Drowned!");
         
         drawAll();
         rest(1000);
@@ -2128,7 +2126,7 @@ void check_special()
     {
         change_room(room[player.rm-1].exits[4]);
         strcpy_s(log1,"It's Too Dark To See Down There!");
-        strcpy_s(log2,"");
+        strcpy_s(log_msg2,"");
     }
 }
 
@@ -2174,7 +2172,7 @@ void load_monster(int r)
 void change_room(int r)
 {
     strcpy_s(log1,"");
-    strcpy_s(log2,"");
+    strcpy_s(log_msg2,"");
     save_monster(player.rm);
     player.rm=r;
     load_monster(player.rm);
@@ -2206,7 +2204,7 @@ void do_search()
                     sprintf_s(log1," You found a %s!",item[i].name);
                     if (player.itemcount==MAX_ITEM_CARRY)
                     {
-                        strcpy_s(log2,"But You Can't Carry Any More!");                        
+                        strcpy_s(log_msg2,"But You Can't Carry Any More!");                        
                     }
                     else
                     {
@@ -2226,7 +2224,7 @@ void do_search()
     if (!p)
     {
         strcpy_s(log1,"You Didn't Find Anything!");
-        strcpy_s(log2,"");
+        strcpy_s(log_msg2,"");
     }
     while (key[KEY_F3]) {}
 }
@@ -2243,16 +2241,16 @@ void do_look()
     case 1:
         {
             strcpy_s(log1,"There Is Something Scratched In the Wall!");
-            sprintf_s(log2,"High Score: %s %d",hs.name,hs.score);
+            sprintf_s(log_msg2,"High Score: %s %d",hs.name,hs.score);
             p=true;
         } break;
     case 19:
         {
             strcpy_s(log1,"You See A Statue Of The King!");
             if (item[2].room>83 && (player.item & NECKLACE)==0)
-                strcpy_s(log2,"The Statue is Wearing a Necklace!");
+                strcpy_s(log_msg2,"The Statue is Wearing a Necklace!");
             else
-                strcpy_s(log2,"");
+                strcpy_s(log_msg2,"");
             p=true;
         } break;
     case 33:
@@ -2264,22 +2262,22 @@ void do_look()
             {
                 strcpy_s(log1,"You Look Out Over The Garden!");
                 if (item[18].room>83 && (player.item & LARGE_GEM)==0)
-                    strcpy_s(log2,"There Is Something in the Fountain!");
+                    strcpy_s(log_msg2,"There Is Something in the Fountain!");
                 else
-                    strcpy_s(log2,"");
+                    strcpy_s(log_msg2,"");
                 p=true;
             }
         } break;
     case 58:
         {
             strcpy_s(log1,"The Shelves Are Empty, But There");
-            strcpy_s(log2,"Somthing On That Middle Shelf");
+            strcpy_s(log_msg2,"Somthing On That Middle Shelf");
             p=true;
         } break;
     case 74:
         {
             strcpy_s(log1,"You See Something Written On The Walls!");
-            strcpy_s(log2,"\"Kevin Bales Was Here!\"");
+            strcpy_s(log_msg2,"\"Kevin Bales Was Here!\"");
             p=true;
         } break;
     case 79:
@@ -2293,7 +2291,7 @@ void do_look()
     if (!p)
     {
         strcpy_s(log1,"You Don't See Anything Special!");
-        strcpy_s(log2,"");
+        strcpy_s(log_msg2,"");
     }
     while (key[KEY_F2]) {}
 }
