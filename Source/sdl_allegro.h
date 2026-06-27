@@ -157,8 +157,18 @@ static inline void putpixel(BITMAP* bmp, int x, int y, int color) {
     SDL_RenderDrawPoint(_sdl_ren, x, y);
 }
 
-// acquire_screen is a no-op; release_screen presents the frame
-static inline void acquire_screen() {}
+// SDL2 double-buffering doesn't preserve the back buffer between frames.
+// Re-composite the game buffer onto the window before any direct-to-screen
+// drawing (modals, popups) so the background is always current.
+static inline void acquire_screen() {
+    extern BITMAP* buffer;
+    if (buffer && buffer->tex) {
+        SDL_SetRenderTarget(_sdl_ren, nullptr);
+        SDL_SetTextureBlendMode(buffer->tex, SDL_BLENDMODE_NONE);
+        SDL_RenderCopy(_sdl_ren, buffer->tex, nullptr, nullptr);
+    }
+}
+
 static inline void release_screen() {
     SDL_SetRenderTarget(_sdl_ren, nullptr);
     SDL_RenderPresent(_sdl_ren);
@@ -258,37 +268,57 @@ static inline int text_height(FONT* fnt) {
 #define KEY_F9          SDL_SCANCODE_F9
 #define KEY_F10         SDL_SCANCODE_F10
 
-// Proxy that pumps SDL events on every access, so busy-wait loops converge
+// Per-scancode event buffer: records key-down events not yet consumed by key[]
+static uint8_t _key_event_buf[SDL_NUM_SCANCODES] = {};
+
+// Drain SDL event queue, recording key-down events. Window close maps to ESC.
+static inline void _process_sdl_events() {
+    SDL_Event e;
+    while (SDL_PollEvent(&e)) {
+        if (e.type == SDL_QUIT)
+            _key_event_buf[SDL_SCANCODE_ESCAPE] = 1;
+        else if (e.type == SDL_KEYDOWN && !e.key.repeat)
+            _key_event_buf[e.key.keysym.scancode] = 1;
+    }
+}
+
+// key[K]: true if key is physically held OR a key-down event is pending.
+// Consumes the pending event on read so one tap exits exactly one wait loop.
 struct _KeyState {
     bool operator[](int k) const {
-        SDL_PumpEvents();
-        return SDL_GetKeyboardState(nullptr)[k] != 0;
+        _process_sdl_events();
+        bool held = SDL_GetKeyboardState(nullptr)[k] != 0;
+        bool ev   = _key_event_buf[k] != 0;
+        _key_event_buf[k] = 0;
+        return held || ev;
     }
 };
 static _KeyState key;
 
 static inline bool keypressed() {
-    SDL_PumpEvents();
-    SDL_Event e;
-    return SDL_PeepEvents(&e, 1, SDL_PEEKEVENT, SDL_KEYDOWN, SDL_KEYDOWN) > 0;
+    _process_sdl_events();
+    for (int i = 0; i < SDL_NUM_SCANCODES; i++)
+        if (_key_event_buf[i]) return true;
+    return false;
 }
 
 static inline int readkey() {
-    SDL_Event e;
     for (;;) {
-        SDL_PumpEvents();
-        if (SDL_PeepEvents(&e, 1, SDL_GETEVENT, SDL_KEYDOWN, SDL_KEYDOWN) > 0) {
-            SDL_Keycode sym = e.key.keysym.sym;
-            return (sym >= 0 && sym < 128) ? (int)sym : 0;
+        _process_sdl_events();
+        for (int i = 0; i < SDL_NUM_SCANCODES; i++) {
+            if (_key_event_buf[i]) {
+                _key_event_buf[i] = 0;
+                SDL_Keycode kc = SDL_GetKeyFromScancode((SDL_Scancode)i);
+                return (kc >= 0 && kc < 128) ? (int)kc : 0;
+            }
         }
         SDL_Delay(10);
     }
 }
 
 static inline void clear_keybuf() {
-    SDL_PumpEvents();
-    SDL_Event e;
-    while (SDL_PeepEvents(&e, 1, SDL_GETEVENT, SDL_KEYDOWN, SDL_KEYDOWN) > 0) {}
+    _process_sdl_events();
+    memset(_key_event_buf, 0, sizeof(_key_event_buf));
 }
 
 // ─── Allegro init / shutdown ──────────────────────────────────────────────
@@ -418,7 +448,9 @@ static inline void unload_datafile(DATAFILE* df) {
 // ─── Pack-file I/O (plain binary — no LZss in save/load files) ───────────
 
 static inline PACKFILE* pack_fopen(const char* name, const char* mode) {
-    return fopen(name, mode[0] == 'r' ? "rb" : "wb");
+    FILE* f = fopen(name, mode[0] == 'r' ? "rb" : "wb");
+    if (!f) fprintf(stderr, "pack_fopen: could not open '%s'\n", name);
+    return f;
 }
 static inline int  pack_fclose(PACKFILE* f)       { return fclose(f); }
 static inline int  pack_putc(int c, PACKFILE* f)  { return fputc(c, f); }

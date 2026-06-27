@@ -229,6 +229,7 @@ void lookItem(int t);
 void look_item();
 
 void do_intro();
+void do_title();
 
 int computeScore();
 void do_end(int p);
@@ -800,10 +801,6 @@ int initAll()
     install_int(inc_count,45);
 
     srand(time(NULL));
-
-    resetGame();
-
-    loadHighScore();
 
     return 0;
 }
@@ -1492,6 +1489,143 @@ void do_intro()
     destroy_bitmap(temp);
 }
 
+static void draw_title_castle(BITMAP* bmp)
+{
+    const int SKY_TOP = 41, GY = 490;
+
+    // Sky
+    rectfill(bmp, 0, SKY_TOP, SCREEN_W-1, 583, makecol(12, 15, 40));
+
+    // Stars
+    const int sx[] = {60,140,95,220,310,430,590,680,760,860,945,910,115,380,660,840,165,460,540,975,290};
+    const int sy[] = {60,85,130,52,80,62,78,52,100,68,58,125,170,135,108,145,47,92,55,88,115};
+    for (int i = 0; i < (int)(sizeof(sx)/sizeof(sx[0])); i++)
+        putpixel(bmp, sx[i], sy[i], makecol(190,190,175));
+
+    // Moon (filled circle via hlines)
+    const int MX=840, MY=105, MR=36;
+    for (int dy=-MR; dy<=MR; dy++) {
+        int dx = (int)sqrt((double)(MR*MR - dy*dy) + 0.5);
+        hline(bmp, MX-dx, MY+dy, MX+dx, makecol(210,215,170));
+    }
+
+    // Ground
+    rectfill(bmp, 0, GY, SCREEN_W-1, 583, makecol(28,48,26));
+    hline(bmp, 0, GY, SCREEN_W-1, makecol(50,80,45));
+
+    int k_col  = makecol(130,125,118);
+    int t_col  = makecol(108,103,98);
+    int w_col  = makecol(118,113,108);
+    int win_c  = makecol(18,22,52);
+    int shad_c = makecol(65,62,58);
+    int bar_c  = makecol(55,48,40);
+
+    // Left curtain wall
+    int LWX1=295, LWX2=393, LWY=395;
+    rectfill(bmp, LWX1, LWY, LWX2, GY, w_col);
+    for (int i=0; i<3; i++) { int bx=LWX1+8+i*32; rectfill(bmp,bx,LWY-22,bx+18,LWY,w_col); }
+
+    // Right curtain wall
+    int RWX1=631, RWX2=729, RWY=395;
+    rectfill(bmp, RWX1, RWY, RWX2, GY, w_col);
+    for (int i=0; i<3; i++) { int bx=RWX1+8+i*32; rectfill(bmp,bx,RWY-22,bx+18,RWY,w_col); }
+
+    // Left tower
+    int LTX1=175, LTX2=295, LTY=185;
+    rectfill(bmp, LTX1, LTY, LTX2, GY, t_col);
+    for (int i=0; i<4; i++) { int bx=LTX1+6+i*26; rectfill(bmp,bx,LTY-30,bx+16,LTY,t_col); }
+    rectfill(bmp, LTX1, LTY-30, LTX1+5, GY, shad_c);
+    rectfill(bmp, LTX1+30, LTY+55,  LTX1+42, LTY+105, win_c);
+    rectfill(bmp, LTX1+62, LTY+55,  LTX1+74, LTY+105, win_c);
+    rectfill(bmp, LTX1+38, LTY+165, LTX1+72, LTY+215, win_c);
+
+    // Right tower
+    int RTX1=729, RTX2=849, RTY=185;
+    rectfill(bmp, RTX1, RTY, RTX2, GY, t_col);
+    for (int i=0; i<4; i++) { int bx=RTX1+6+i*26; rectfill(bmp,bx,RTY-30,bx+16,RTY,t_col); }
+    rectfill(bmp, RTX1, RTY-30, RTX1+5, GY, shad_c);
+    rectfill(bmp, RTX1+30, RTY+55,  RTX1+42, RTY+105, win_c);
+    rectfill(bmp, RTX1+62, RTY+55,  RTX1+74, RTY+105, win_c);
+    rectfill(bmp, RTX1+38, RTY+165, RTX1+72, RTY+215, win_c);
+
+    // Main keep
+    int KX1=393, KX2=631, KY=90;
+    rectfill(bmp, KX1, KY, KX2, GY, k_col);
+    for (int i=0; i<6; i++) { int bx=KX1+8+i*36; rectfill(bmp,bx,KY-38,bx+22,KY,k_col); }
+    rectfill(bmp, KX1, KY-38, KX1+6, GY, shad_c);
+    // Keep arrow slits
+    rectfill(bmp, KX1+42, KY+70, KX1+54, KY+130, win_c);
+    rectfill(bmp, KX2-54, KY+70, KX2-42, KY+130, win_c);
+    // Center window
+    int cw=(KX1+KX2)/2;
+    rectfill(bmp, cw-28, KY+190, cw+28, KY+260, win_c);
+
+    // Gate arch + rectangular opening
+    int GX1=KX1+66, GX2=KX2-66;
+    int gm=(GX1+GX2)/2, gr=(GX2-GX1)/2;
+    int gate_top = GY-135;
+    // Arch (upper semicircle)
+    for (int dy=0; dy<=gr; dy++) {
+        int dx=(int)sqrt((double)(gr*gr-dy*dy)+0.5);
+        hline(bmp, gm-dx, gate_top+gr-dy, gm+dx, win_c);
+    }
+    // Rectangular shaft below arch
+    rectfill(bmp, GX1, gate_top+gr, GX2, GY, win_c);
+    // Portcullis bars
+    for (int i=1; i<=2; i++) {
+        int bx=GX1+i*(GX2-GX1)/3;
+        vline(bmp, bx, gate_top+gr, GY, bar_c);
+    }
+    for (int i=0; i<4; i++) {
+        int by=gate_top+gr+i*((GY-(gate_top+gr))/3);
+        hline(bmp, GX1, by, GX2, bar_c);
+    }
+}
+
+/*
+ * Graphical title screen shown at launch before name entry.
+ * Draws a vector castle silhouette as background.
+ * Press P to play, I to read instructions.
+ */
+void do_title()
+{
+    int th, ty;
+
+    for (;;)
+    {
+        clear_to_color(buffer, makecol(0,0,0));
+        draw_title_castle(buffer);
+
+        // title bar across the top
+        rectfill(buffer, 0, 0, SCREEN_W-1, 40, makecol(0,0,0));
+        textout_centre(buffer, myfont, "Castle Adventure", SCREEN_W/2, 12, makecol(255,255,255));
+
+        // menu bar across the bottom
+        rectfill(buffer, 0, 584, SCREEN_W-1, SCREEN_H-1, makecol(0,0,0));
+        hline(buffer, 0, 584, SCREEN_W-1, makecol(255,255,255));
+        th = text_height(myfont);
+        ty = 584 + (SCREEN_H - 584 - th) / 2;
+        textout(buffer, myfont, "P - to play", 100, ty, makecol(255,255,255));
+        textout(buffer, myfont, "I - for instructions", 450, ty, makecol(255,255,255));
+        textout(buffer, myfont, "Q - to quit", 800, ty, makecol(255,255,255));
+
+        drawScreen(buffer);
+
+        clear_keybuf();
+        bool goPlay = false, goInfo = false;
+        while (!goPlay && !goInfo)
+        {
+            if (key[KEY_P]) goPlay = true;
+            if (key[KEY_I]) goInfo = true;
+            if (key[KEY_Q]) exit(0);
+        }
+
+        if (goPlay) break;
+
+        do_intro();
+    }
+}
+
 /*
  * When the game is over, compute the score
  */
@@ -1623,6 +1757,7 @@ void do_end(int p)
     draw_sprite(screen,temp,(SCREEN_W-w)/2,(SCREEN_H-h)/2);
     release_screen();
 
+    clear_keybuf();
     while (!key[KEY_ENTER] && !key[KEY_ENTER_PAD] && !key[KEY_ESC] && !key[KEY_SPACE])
     {
     }
@@ -1719,7 +1854,7 @@ void drawScreen(BITMAP *bmp)
     release_screen();
 }
 
-/* 
+/*
  * draw everything
  */
 void drawAll()
@@ -2120,6 +2255,7 @@ void check_special()
         
         drawAll();
         rest(1000);
+        player.hp=0;
         gameover=true;
     }
     if (player.rm==68 && (player.item & LAMP)==0)
@@ -2301,12 +2437,23 @@ void do_look()
  */
 int main()
 {
-    bool done=false;
-
     if (initAll()<0) return -1;
 
-    do_intro();
+    for (;;)
+    {
+        gameover = false;
+        strcpy_s(log1,"");
+        strcpy_s(log_msg2,"");
+        loadRooms();
+        initMonsters();
+        initItems();
 
+        do_title();
+
+        initPlayer();
+        loadHighScore();
+
+    bool done=false;
     while (!done)
     {
         drawAll();
@@ -2414,18 +2561,17 @@ int main()
     if (gameover)
     {
         if (player.hp<1)
-        {
             do_end(1); // died
-        }
         else
-        {
-            do_end(0);  // escaped
-        }
+            do_end(0); // escaped
     }
     else
     {
         do_end(2); // quit
     }
+
+    saveHighScore();
+    } // end for(;;) — loops back to title
 
     deleteAll();
     return 1;
